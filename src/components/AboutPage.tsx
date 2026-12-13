@@ -58,8 +58,8 @@ export const AboutPage: React.FC<AboutPageProps> = ({ data }) => {
           <div className="overflow-hidden rounded-xl border border-[#DCE7EC] bg-white tile-shadow">
             <img
               src="/images/portrait-about.jpg"
-              alt="Begaim Kaibyldaeva in legal office (reference portrait)"
-              className="aspect-[4/3] w-full object-cover"
+              alt="Begaim Kaibyldaeva — International Arbitrator and LegalTech Expert"
+              className="aspect-[4/3] w-full object-cover object-top"
             />
             <div className="border-t border-[#DCE7EC] bg-[#F7FAFB] px-5 py-3.5">
               <p className="text-xs font-semibold text-[#0C2333]">{data.name.full}</p>

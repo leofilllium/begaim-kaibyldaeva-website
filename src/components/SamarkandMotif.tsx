@@ -157,7 +157,7 @@ export const SamarkandArchPortraitFrame: React.FC<{
           <img
             src={src}
             alt={alt}
-            className="aspect-[3/4] w-full object-cover object-top"
+            className="aspect-[3/4] w-full object-cover object-[50%_26%]"
           />
         </div>
       </div>
