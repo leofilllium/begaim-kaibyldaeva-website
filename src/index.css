@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Samarkand Architectural Palette on Crisp White Canvas */
+  --color-ink: #0C2333;
+  --color-ink-muted: #425B6B;
+  --color-lapis: #124E78;
+  --color-lapis-deep: #0A2E4A;
+  --color-turquoise: #0E8A91;
+  --color-turquoise-bright: #19A7AE;
+  --color-turquoise-soft: #EBF7F8;
+  --color-emerald-tile: #14735D;
+  --color-emerald-soft: #ECF6F3;
+  --color-samarkand-gold: #C9A24B;
+  --color-surface: #F7FAFB;
+  --color-hairline: #DCE7EC;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Subtle seamless Samarkand Girih geometric lattice on crisp white canvas */
+.samarkand-girih-bg {
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg width='96' height='96' viewBox='0 0 96 96' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%230E8A91' stroke-width='0.75' opacity='0.09'%3E%3Cpath d='M48 0L60 36L96 48L60 60L48 96L36 60L0 48L36 36Z'/%3E%3Crect x='24' y='24' width='48' height='48' transform='rotate(45 48 48)' stroke='%23124E78'/%3E%3Ccircle cx='48' cy='48' r='10' stroke='%2314735D'/%3E%3Cpath d='M0 0L24 24M96 0L72 24M0 96L24 72M96 96L72 72' stroke='%230E8A91' opacity='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+}
+
+/* Even lighter geometric lattice for tinted ice-white surfaces */
+.samarkand-girih-soft {
+  background-color: #f7fafb;
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23124E78' stroke-width='0.6' opacity='0.06'%3E%3Cpolygon points='40,4 50,30 76,40 50,50 40,76 30,50 4,40 30,30'/%3E%3Ccircle cx='40' cy='40' r='8' stroke='%230E8A91'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 80px 80px;
+}
+
+/* Timurid / Samarkand pointed arch (Pishtaq) silhouette */
+.timurid-arch {
+  border-top-left-radius: 50% 34%;
+  border-top-right-radius: 50% 34%;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+}
+
+/* Subtle architectural tile shadow tinted to lapis-turquoise */
+.tile-shadow {
+  box-shadow: 0 20px 50px -18px rgba(10, 46, 74, 0.16), 0 6px 16px -6px rgba(14, 138, 145, 0.1);
+}
+
+.tile-shadow-sm {
+  box-shadow: 0 10px 26px -12px rgba(18, 78, 120, 0.12);
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f7fafb;
+}
+::-webkit-scrollbar-thumb {
+  background: #b9d2dc;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #0e8a91;
+}
