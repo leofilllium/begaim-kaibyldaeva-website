@@ -17,7 +17,7 @@ import { ContactPage } from './components/ContactPage';
 import { CustomTabPage } from './components/CustomTabPage';
 import { ContentManagerModal } from './components/ContentManagerModal';
 
-const STORAGE_KEY = 'begaim_kaibyldaeva_profile_v1';
+const STORAGE_KEY = 'begaim_kaibyldaeva_profile_v2';
 
 const CORE_TABS = [
   { id: 'overview', label: 'Overview' },

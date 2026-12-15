@@ -12,15 +12,6 @@ export interface CustomTab {
   items: CustomTabItem[];
 }
 
-export interface AppointmentYear {
-  year: string;
-  cases: {
-    role: string;
-    institution: string;
-    count: string;
-  }[];
-}
-
 export interface ExperienceRole {
   period: string;
   organization: string;
@@ -85,12 +76,6 @@ export interface ProfileData {
   };
   arbitrationInstitutions: string[];
   memberships: string[];
-  appointmentsSummary: {
-    total: number;
-    periodLabel: string;
-    subtitle: string;
-    byYear: AppointmentYear[];
-  };
   legalExperienceHighlights: string[];
   mediationHighlights: string[];
   trainingHighlights: string[];
@@ -133,7 +118,7 @@ export const defaultProfileData: ProfileData = {
     'Serving since 2018 as an arbitrator under major institutional arbitration frameworks, with parallel experience in legal analysis, contractual advisory, and dispute support dating back to 2012.',
   ],
   stats: [
-    { value: '35', label: 'Arbitral Appointments (Past 5 Years)' },
+    { value: '2018', label: 'Arbitrator Under Institutional Rules Since' },
     { value: '14+', label: 'Years in Legal Advisory & Dispute Support' },
     { value: '9', label: 'International Arbitration Panels' },
     { value: '2', label: 'Jurisdictions (Uzbekistan & Kyrgyzstan)' },
@@ -202,113 +187,6 @@ export const defaultProfileData: ProfileData = {
     'Country Coordinator (Kyrgyzstan), World Atlas of Arbitration (2026)',
     'Baku Arbitration Centre, Expert Directory – Technology and Innovation',
   ],
-  appointmentsSummary: {
-    total: 35,
-    periodLabel: 'Past 5 Years (2020–2025)',
-    subtitle: 'International Arbitrator | CIArb Membership Application Record',
-    byYear: [
-      {
-        year: '2025',
-        cases: [
-          {
-            role: 'Sole Arbitrator',
-            institution: 'International Commercial Arbitration Court at the CCI of Uzbekistan',
-            count: '1 case',
-          },
-        ],
-      },
-      {
-        year: '2024',
-        cases: [
-          {
-            role: 'Presiding Arbitrator',
-            institution: 'International Commercial Arbitration Court at the CCI of Uzbekistan',
-            count: '1 case',
-          },
-          {
-            role: 'Sole Arbitrator',
-            institution: 'International Commercial Arbitration Court at the CCI of Uzbekistan',
-            count: '1 case',
-          },
-        ],
-      },
-      {
-        year: '2023',
-        cases: [
-          {
-            role: 'Sole Arbitrator',
-            institution: 'Central Asian International Arbitration Court (CACIA)',
-            count: '1 case',
-          },
-          {
-            role: 'Presiding Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-          {
-            role: 'Sole Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-        ],
-      },
-      {
-        year: '2022',
-        cases: [
-          {
-            role: 'Sole Arbitrator',
-            institution: 'Central Asian International Arbitration Court (CACIA)',
-            count: '1 case',
-          },
-          {
-            role: 'Presiding Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-          {
-            role: 'Sole Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-        ],
-      },
-      {
-        year: '2021',
-        cases: [
-          {
-            role: 'Sole Arbitrator',
-            institution: 'Central Asian International Arbitration Court (CACIA)',
-            count: '1 case',
-          },
-          {
-            role: 'Sole Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-          {
-            role: 'Presiding Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-        ],
-      },
-      {
-        year: '2020',
-        cases: [
-          {
-            role: 'Sole Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-          {
-            role: 'Presiding Arbitrator',
-            institution: 'International Court of Arbitration at the CCI of the Kyrgyz Republic',
-            count: '1 case',
-          },
-        ],
-      },
-    ],
-  },
   legalExperienceHighlights: [
     'Strategic legal consulting for technology-driven businesses and innovative projects',
     'Legal consulting on cybersecurity, information security, and data protection matters',
@@ -467,16 +345,6 @@ export const defaultProfileData: ProfileData = {
       fileUrl: '/documents/Begaim_Kaibyldaeva_CV.pdf',
       fileName: 'Begaim_Kaibyldaeva_CV.pdf',
       meta: 'PDF Document · 5 Pages',
-    },
-    {
-      id: 'schedule',
-      title: 'Schedule of Appointments',
-      subtitle: 'Arbitral Appointments Record (Past 5 Years)',
-      description:
-        'Detailed schedule documenting 35 arbitral appointments across international arbitration courts, including Sole Arbitrator and Presiding Arbitrator roles (2020–2025).',
-      fileUrl: '/documents/Schedule_of_Appointments_Begaim_Kaibyldaeva_FULL.pdf',
-      fileName: 'Schedule_of_Appointments_Begaim_Kaibyldaeva_FULL.pdf',
-      meta: 'PDF Document · 2 Pages',
     },
   ],
   customTabs: [],

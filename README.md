@@ -4,8 +4,8 @@ Personal portfolio and international arbitration practice website for **Begaim M
 
 ## Features
 - **Samarkand Architectural Design**: Crisp white canvas with Samarkand lapis blue, turquoise, and emerald green palette, Timurid pointed-arch (`pishtaq`) portrait framing, 8-pointed Majolica star medallions, and subtle girih geometric patterns.
-- **Complete CV & Arbitral Record**: Overview, About, Arbitration & Experience (35 appointments, work history, speaking engagements, moot judging, publications), Documents, and Contact.
-- **Downloadable & Previewable PDFs**: Attached `Begaim_Kaibyldaeva_CV.pdf` and `Schedule_of_Appointments_Begaim_Kaibyldaeva_FULL.pdf` in `public/documents/`.
+- **Complete CV & Practice Profile**: Overview, About, Arbitration & Experience (work history, speaking engagements, moot judging, publications), Documents, and Contact.
+- **Downloadable & Previewable CV**: Attached `Begaim_Kaibyldaeva_CV.pdf` in `public/documents/`.
 - **Extensible Tabs & Content Manager**: Click **Manage Tabs & Content** in the footer to add custom navigation tabs, add new publications or speaking engagements, update social links, or export a JSON backup.
 
 ## Replacing Reference Portraits

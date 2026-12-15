@@ -20,12 +20,16 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ data }) => {
     >
       <SamarkandPageHeader
         eyebrow="Downloadable Credentials"
-        title="CV & Official Documents"
-        description="Access and download Begaim Kaibyldaeva's full Curriculum Vitae and Schedule of Arbitral Appointments directly as PDF documents."
+        title="Curriculum Vitae"
+        description="Access and download Begaim Kaibyldaeva's full Curriculum Vitae directly as a PDF document."
       />
 
       {/* Document Cards */}
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div
+        className={`mt-10 grid grid-cols-1 gap-6 ${
+          data.documents.length > 1 ? 'md:grid-cols-2' : ''
+        }`}
+      >
         {data.documents.map((doc) => {
           const isSelected = previewDoc?.id === doc.id;
           return (

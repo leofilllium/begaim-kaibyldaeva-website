@@ -248,7 +248,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ data, onNavigate }) 
               onClick={() => onNavigate('experience')}
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#124E78] transition hover:text-[#0E8A91]"
             >
-              View Full Schedule of 35 Appointments &amp; Experience
+              View Full Experience &amp; Publications
               <ArrowRight size={16} weight="bold" />
             </button>
           </div>
@@ -294,7 +294,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ data, onNavigate }) 
                   Official Credentials
                 </p>
                 <h3 className="mt-1 font-display text-2xl font-semibold text-[#0C2333]">
-                  CV &amp; Schedule of Appointments
+                  Curriculum Vitae
                 </h3>
                 <div className="mt-4 space-y-3">
                   {data.documents.map((doc) => (
