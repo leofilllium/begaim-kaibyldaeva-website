@@ -20,7 +20,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ data }) => {
     >
       <SamarkandPageHeader
         eyebrow="Downloadable Credentials"
-        title="Curriculum Vitae"
+        title="CV & Official Documents"
         description="Access and download Begaim Kaibyldaeva's full Curriculum Vitae directly as a PDF document."
       />
 

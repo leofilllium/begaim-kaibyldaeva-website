@@ -248,7 +248,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ data, onNavigate }) 
               onClick={() => onNavigate('experience')}
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#124E78] transition hover:text-[#0E8A91]"
             >
-              View Full Experience &amp; Publications
+              View Full Schedule of 35 Appointments &amp; Experience
               <ArrowRight size={16} weight="bold" />
             </button>
           </div>

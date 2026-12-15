@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import {
+  Scales,
   Briefcase,
   MicrophoneStage,
   BookOpenText,
@@ -14,12 +15,13 @@ interface ExperiencePageProps {
   data: ProfileData;
 }
 
-type ExperienceTab = 'career' | 'speaking' | 'publications';
+type ExperienceTab = 'appointments' | 'career' | 'speaking' | 'publications';
 
 export const ExperiencePage: React.FC<ExperiencePageProps> = ({ data }) => {
-  const [subTab, setSubTab] = useState<ExperienceTab>('career');
+  const [subTab, setSubTab] = useState<ExperienceTab>('appointments');
 
   const tabs: { id: ExperienceTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'appointments', label: 'Arbitral Appointments (35)', icon: <Scales size={16} /> },
     { id: 'career', label: 'Legal & Leadership', icon: <Briefcase size={16} /> },
     { id: 'speaking', label: 'Speaking & Moot Judging', icon: <MicrophoneStage size={16} /> },
     { id: 'publications', label: 'Publications & Research', icon: <BookOpenText size={16} /> },
@@ -35,7 +37,7 @@ export const ExperiencePage: React.FC<ExperiencePageProps> = ({ data }) => {
       <SamarkandPageHeader
         eyebrow="Track Record"
         title="Arbitration & Experience"
-        description="Executive LegalTech leadership, international legal advisory, speaking panels, moot court judging, and academic publications."
+        description="International commercial arbitration appointments, executive LegalTech leadership, international speaking panels, and academic publications."
         action={
           data.documents[0] ? (
             <a
@@ -69,7 +71,57 @@ export const ExperiencePage: React.FC<ExperiencePageProps> = ({ data }) => {
         ))}
       </div>
 
-      {/* TAB 1: CAREER & LEGAL ADVISORY */}
+      {/* TAB 1: ARBITRAL APPOINTMENTS */}
+      {subTab === 'appointments' && (
+        <div className="mt-8 space-y-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DCE7EC] bg-[#F7FAFB] p-6">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0E8A91]">
+                {data.appointmentsSummary.subtitle}
+              </p>
+              <h2 className="mt-1 font-display text-3xl font-semibold text-[#0C2333]">
+                Schedule of Appointments — {data.appointmentsSummary.periodLabel}
+              </h2>
+            </div>
+            <div className="rounded-lg border border-[#DCE7EC] bg-white px-5 py-3 text-right">
+              <p className="font-display text-4xl font-semibold text-[#124E78]">
+                {data.appointmentsSummary.total}
+              </p>
+              <p className="text-xs font-medium text-[#425B6B]">Total Appointments</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {data.appointmentsSummary.byYear.map((group) => (
+              <div
+                key={group.year}
+                className="rounded-xl border border-[#DCE7EC] bg-white p-6 tile-shadow-sm"
+              >
+                <div className="mb-4 flex items-center justify-between border-b border-[#DCE7EC] pb-3">
+                  <span className="font-display text-2xl font-semibold text-[#124E78]">
+                    {group.year}
+                  </span>
+                  <span className="rounded-md bg-[#EBF7F8] px-2.5 py-1 text-xs font-semibold text-[#0E8A91]">
+                    {group.cases.length} {group.cases.length === 1 ? 'listing' : 'listings'}
+                  </span>
+                </div>
+                <ul className="space-y-3">
+                  {group.cases.map((c, idx) => (
+                    <li key={idx} className="text-sm">
+                      <span className="font-semibold text-[#0C2333]">{c.role}</span>
+                      <span className="mx-1.5 text-[#0E8A91]">·</span>
+                      <span className="text-[#425B6B]">{c.institution}</span>
+                      <span className="ml-1.5 text-xs font-medium text-[#14735D]">({c.count})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: CAREER & LEGAL ADVISORY */}
       {subTab === 'career' && (
         <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-8">
