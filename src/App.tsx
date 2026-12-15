@@ -5,7 +5,6 @@ import {
   LinkedinLogo,
   InstagramLogo,
   IdentificationCard,
-  SlidersHorizontal,
 } from '@phosphor-icons/react';
 import { defaultProfileData, type ProfileData } from './data/profileData';
 import { SamarkandTopTrim, SamarkandMajolicaStar } from './components/SamarkandMotif';
@@ -42,7 +41,24 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [managerOpen, setManagerOpen] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('manage') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        setManagerOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     try {
@@ -210,15 +226,6 @@ export function App() {
               <IdentificationCard size={16} weight="duotone" />
               ORCID
             </a>
-
-            <button
-              type="button"
-              onClick={() => setManagerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#B9D2DC] bg-white px-3 py-2 text-xs font-semibold text-[#425B6B] transition hover:border-[#124E78] hover:text-[#124E78]"
-            >
-              <SlidersHorizontal size={15} />
-              Manage Tabs &amp; Content
-            </button>
           </div>
         </div>
         <SamarkandTopTrim />
