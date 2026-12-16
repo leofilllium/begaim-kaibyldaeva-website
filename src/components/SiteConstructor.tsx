@@ -30,6 +30,7 @@ import { SamarkandMajolicaStar } from './SamarkandMotif';
 interface SiteConstructorProps {
   data: ProfileData;
   onUpdate: (next: ProfileData) => void;
+  onPublished?: () => void;
   onClosePreview: () => void;
   onSignOut: () => void;
   onNavigateToTab: (tabId: string) => void;
@@ -69,6 +70,7 @@ function formatFileSize(bytes: number): string {
 export const SiteConstructor: React.FC<SiteConstructorProps> = ({
   data,
   onUpdate,
+  onPublished,
   onClosePreview,
   onSignOut,
   onNavigateToTab,
@@ -122,6 +124,7 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
         notify(payload.error || `Publish failed (${res.status}).`, true);
         return;
       }
+      onPublished?.();
       notify(`Published (${payload.commitSha})! Live site will update in ~30 seconds.`);
     } catch {
       notify('Could not reach publish endpoint. Deploy on Vercel to enable live publishing.', true);

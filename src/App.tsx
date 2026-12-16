@@ -21,7 +21,12 @@ import { OwnerLoginModal } from './components/OwnerLoginModal';
 import { SiteConstructor } from './components/SiteConstructor';
 import { isOwnerAuthenticated, signOutOwner } from './utils/ownerAuth';
 
-const STORAGE_KEY = 'begaim_kaibyldaeva_profile_v3';
+const DRAFT_STORAGE_KEY = 'begaim_owner_draft_v1';
+const LEGACY_KEYS = [
+  'begaim_kaibyldaeva_profile_v1',
+  'begaim_kaibyldaeva_profile_v2',
+  'begaim_kaibyldaeva_profile_v3',
+];
 
 const CORE_TABS = [
   { id: 'overview', label: 'Overview' },
@@ -42,14 +47,22 @@ function wantsConstructorFromUrl(): boolean {
 }
 
 export function App() {
+  // Single-owner authentication & Constructor studio state
+  const [ownerAuthed, setOwnerAuthed] = useState<boolean>(() => isOwnerAuthenticated());
+
   const [profileData, setProfileData] = useState<ProfileData>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return { ...defaultProfileData, ...JSON.parse(saved) };
+      // Clear legacy visitor cache keys so everyone always sees freshly published Vercel content
+      LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+      // Only load an unpublished draft if the owner is actively signed in
+      if (isOwnerAuthenticated()) {
+        const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (savedDraft) {
+          return { ...defaultProfileData, ...JSON.parse(savedDraft) };
+        }
       }
     } catch {
-      // Fallback to default
+      // Fallback to published defaultProfileData
     }
     return defaultProfileData;
   });
@@ -57,14 +70,29 @@ export function App() {
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Single-owner authentication & Constructor studio state
-  const [ownerAuthed, setOwnerAuthed] = useState<boolean>(() => isOwnerAuthenticated());
   const [loginModalOpen, setLoginModalOpen] = useState<boolean>(
     () => wantsConstructorFromUrl() && !isOwnerAuthenticated()
   );
   const [constructorOpen, setConstructorOpen] = useState<boolean>(
     () => wantsConstructorFromUrl() && isOwnerAuthenticated()
   );
+
+  const handleUpdateProfileData = (next: ProfileData) => {
+    setProfileData(next);
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const handlePublished = () => {
+    try {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   const openConstructorFlow = () => {
     if (ownerAuthed) {
@@ -88,14 +116,6 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [ownerAuthed]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(profileData));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [profileData]);
 
   // Only show published custom tabs to visitors; authenticated owner can also preview drafts
   const visibleCustomTabs = profileData.customTabs.filter(
@@ -333,7 +353,8 @@ export function App() {
       {ownerAuthed && constructorOpen && (
         <SiteConstructor
           data={profileData}
-          onUpdate={setProfileData}
+          onUpdate={handleUpdateProfileData}
+          onPublished={handlePublished}
           onClosePreview={() => setConstructorOpen(false)}
           onSignOut={handleOwnerSignOut}
           onNavigateToTab={handleNavigate}
