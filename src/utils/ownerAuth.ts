@@ -85,7 +85,7 @@ export async function verifyOwnerLogin(email: string, password: string): Promise
     try {
       sessionStorage.setItem(
         SESSION_KEY,
-        JSON.stringify({ email: expectedEmail, signedInAt: now })
+        JSON.stringify({ email: expectedEmail, passHash: providedHash, signedInAt: now })
       );
     } catch {
       // ignore
@@ -119,6 +119,20 @@ export function isOwnerAuthenticated(): boolean {
     return parsed.email === getOwnerEmail();
   } catch {
     return false;
+  }
+}
+
+export function getOwnerSession(): { email: string; passHash: string } | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { email?: string; passHash?: string };
+    if (parsed.email === getOwnerEmail() && parsed.passHash) {
+      return { email: parsed.email, passHash: parsed.passHash };
+    }
+    return null;
+  } catch {
+    return null;
   }
 }
 

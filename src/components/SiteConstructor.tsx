@@ -15,6 +15,7 @@ import {
   Copy,
   UploadSimple,
   CheckCircle,
+  CloudArrowUp,
   Image as ImageIcon,
   TextAlignLeft,
   Cards,
@@ -23,7 +24,7 @@ import {
   EyeSlash,
 } from '@phosphor-icons/react';
 import type { ProfileData, CustomTab, PageBlock, BlockType } from '../data/profileData';
-import { getOwnerEmail } from '../utils/ownerAuth';
+import { getOwnerEmail, getOwnerSession } from '../utils/ownerAuth';
 import { SamarkandMajolicaStar } from './SamarkandMotif';
 
 interface SiteConstructorProps {
@@ -73,7 +74,8 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
   onNavigateToTab,
 }) => {
   const [activeModule, setActiveModule] = useState<StudioModule>('pages');
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [publishing, setPublishing] = useState(false);
 
   // Page builder state
   const [selectedTabId, setSelectedTabId] = useState<string | null>(
@@ -88,9 +90,44 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
   >('publications');
   const [newListItem, setNewListItem] = useState('');
 
-  const notify = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3500);
+  const notify = (text: string, isError = false) => {
+    setToast({ text, isError });
+    setTimeout(() => setToast(null), 4500);
+  };
+
+  const handlePublish = async () => {
+    const session = getOwnerSession();
+    if (!session) {
+      notify('Session expired. Please sign in again to publish.', true);
+      return;
+    }
+
+    setPublishing(true);
+    try {
+      const res = await fetch('/api/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: session.email,
+          passHash: session.passHash,
+          data,
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        commitSha?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.ok) {
+        notify(payload.error || `Publish failed (${res.status}).`, true);
+        return;
+      }
+      notify(`Published (${payload.commitSha})! Live site will update in ~30 seconds.`);
+    } catch {
+      notify('Could not reach publish endpoint. Deploy on Vercel to enable live publishing.', true);
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const modules: { id: StudioModule; label: string; icon: React.ReactNode }[] = [
@@ -305,6 +342,15 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={publishing}
+            onClick={handlePublish}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14735D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0F5B49] disabled:opacity-60 active:scale-[0.98]"
+          >
+            <CloudArrowUp size={15} weight="bold" />
+            {publishing ? 'Publishing...' : 'Publish'}
+          </button>
+          <button
+            type="button"
             onClick={onClosePreview}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#124E78] bg-white px-3.5 py-2 text-xs font-semibold text-[#124E78] transition hover:bg-[#EBF7F8]"
           >
@@ -370,9 +416,15 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
         <main className="flex-1 overflow-y-auto p-6 sm:p-8">
           <div className="mx-auto max-w-4xl space-y-6">
             {toast && (
-              <div className="flex items-center gap-2 rounded-xl border border-[#14735D]/30 bg-[#ECF6F3] px-4 py-3 text-sm font-medium text-[#14735D]">
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium ${
+                  toast.isError
+                    ? 'border-red-200 bg-red-50 text-red-700'
+                    : 'border-[#14735D]/30 bg-[#ECF6F3] text-[#14735D]'
+                }`}
+              >
                 <CheckCircle size={18} weight="fill" />
-                {toast}
+                {toast.text}
               </div>
             )}
 
