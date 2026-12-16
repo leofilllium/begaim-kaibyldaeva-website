@@ -67,14 +67,16 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ data, onNavigate }) 
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
-              <a
-                href={data.documents[0].fileUrl}
-                download={data.documents[0].fileName}
-                className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#124E78] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0A2E4A] active:scale-[0.98]"
-              >
-                <DownloadSimple size={18} weight="bold" />
-                Download CV
-              </a>
+              {data.documents[0] && (
+                <a
+                  href={data.documents[0].fileUrl}
+                  download={data.documents[0].fileName}
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-[#124E78] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#0A2E4A] active:scale-[0.98]"
+                >
+                  <DownloadSimple size={18} weight="bold" />
+                  Download CV
+                </a>
+              )}
 
               <button
                 type="button"

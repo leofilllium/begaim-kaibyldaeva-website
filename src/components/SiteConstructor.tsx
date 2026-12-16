@@ -61,6 +61,38 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+/**
+ * Compresses uploaded images to max 1400px JPEG (0.85 quality) so they stay lightweight
+ * for both localStorage drafts and Vercel's 4.5 MB serverless publish payload limit.
+ */
+function compressImageToDataUrl(file: File, maxDim = 1400): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        readFileAsDataUrl(file).then(resolve).catch(reject);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = (err) => {
+      URL.revokeObjectURL(objectUrl);
+      reject(err);
+    };
+    img.src = objectUrl;
+  });
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -106,15 +138,29 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
 
     setPublishing(true);
     try {
+      const bodyJson = JSON.stringify({
+        email: session.email,
+        passHash: session.passHash,
+        data,
+      });
+
+      if (bodyJson.length > 4.2 * 1024 * 1024) {
+        notify(
+          'Total uploaded files exceed Vercel\'s 4.5 MB limit. Remove or compress large PDFs/images and try again.',
+          true
+        );
+        return;
+      }
+
       const res = await fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: session.email,
-          passHash: session.passHash,
-          data,
-        }),
+        body: bodyJson,
       });
+      if (res.status === 413) {
+        notify('Payload too large for Vercel (4.5 MB limit). Use a smaller PDF or image.', true);
+        return;
+      }
       const payload = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         commitSha?: string;
@@ -264,7 +310,7 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
 
   // --- PORTRAIT UPLOAD ---
   const handlePortraitUpload = async (slot: 'heroPortrait' | 'aboutPortrait', file: File) => {
-    const dataUrl = await readFileAsDataUrl(file);
+    const dataUrl = await compressImageToDataUrl(file);
     onUpdate({
       ...data,
       media: {
@@ -278,8 +324,8 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
 
   // --- DOCUMENT PDF UPLOAD ---
   const handleDocumentUpload = async (docId: string | 'new', file: File) => {
-    if (file.size > 4.5 * 1024 * 1024) {
-      notify('Please upload a PDF smaller than 4.5 MB so it saves reliably.');
+    if (file.size > 2.5 * 1024 * 1024) {
+      notify('Please upload a PDF smaller than 2.5 MB so it publishes cleanly on Vercel.', true);
       return;
     }
     const dataUrl = await readFileAsDataUrl(file);
@@ -800,7 +846,7 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
                                         onChange={async (e) => {
                                           const f = e.target.files?.[0];
                                           if (f) {
-                                            const url = await readFileAsDataUrl(f);
+                                            const url = await compressImageToDataUrl(f);
                                             updateBlock(block.id, { imageUrl: url });
                                           }
                                         }}

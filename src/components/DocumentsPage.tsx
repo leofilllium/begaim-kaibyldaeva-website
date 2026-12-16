@@ -9,7 +9,9 @@ interface DocumentsPageProps {
 }
 
 export const DocumentsPage: React.FC<DocumentsPageProps> = ({ data }) => {
-  const [previewDoc, setPreviewDoc] = useState<DocumentAttachment | null>(data.documents[0] ?? null);
+  const [previewDocId, setPreviewDocId] = useState<string | null>(data.documents[0]?.id ?? null);
+  const previewDoc =
+    data.documents.find((d) => d.id === previewDocId) ?? data.documents[0] ?? null;
 
   const handleOpenInNewTab = (doc: DocumentAttachment) => {
     if (doc.fileUrl.startsWith('data:')) {
@@ -89,7 +91,7 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ data }) => {
 
                 <button
                   type="button"
-                  onClick={() => setPreviewDoc(doc)}
+                  onClick={() => setPreviewDocId(doc.id)}
                   className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#124E78] bg-white px-4 py-2 text-xs font-semibold text-[#124E78] transition hover:bg-[#EBF7F8]"
                 >
                   <Eye size={16} weight="duotone" />
