@@ -95,7 +95,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ data, onNavigate }) 
             className="lg:col-span-5"
           >
             <SamarkandArchPortraitFrame
-              src="/images/portrait-hero.jpg"
+              src={data.media?.heroPortrait || '/images/portrait-hero.jpg'}
               alt="Begaim Kaibyldaeva — International Arbitrator and LegalTech Expert"
             />
           </motion.div>

@@ -57,7 +57,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ data }) => {
         <div className="lg:col-span-5">
           <div className="overflow-hidden rounded-xl border border-[#DCE7EC] bg-white tile-shadow">
             <img
-              src="/images/portrait-about.jpg"
+              src={data.media?.aboutPortrait || '/images/portrait-about.jpg'}
               alt="Begaim Kaibyldaeva — International Arbitrator and LegalTech Expert"
               className="aspect-[4/3] w-full object-cover object-top"
             />

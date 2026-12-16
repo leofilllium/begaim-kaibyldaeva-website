@@ -5,6 +5,9 @@ import {
   LinkedinLogo,
   InstagramLogo,
   IdentificationCard,
+  LockSimple,
+  Wrench,
+  SignOut,
 } from '@phosphor-icons/react';
 import { defaultProfileData, type ProfileData } from './data/profileData';
 import { SamarkandTopTrim, SamarkandMajolicaStar } from './components/SamarkandMotif';
@@ -14,9 +17,11 @@ import { ExperiencePage } from './components/ExperiencePage';
 import { DocumentsPage } from './components/DocumentsPage';
 import { ContactPage } from './components/ContactPage';
 import { CustomTabPage } from './components/CustomTabPage';
-import { ContentManagerModal } from './components/ContentManagerModal';
+import { OwnerLoginModal } from './components/OwnerLoginModal';
+import { SiteConstructor } from './components/SiteConstructor';
+import { isOwnerAuthenticated, signOutOwner } from './utils/ownerAuth';
 
-const STORAGE_KEY = 'begaim_kaibyldaeva_profile_v2';
+const STORAGE_KEY = 'begaim_kaibyldaeva_profile_v3';
 
 const CORE_TABS = [
   { id: 'overview', label: 'Overview' },
@@ -25,6 +30,16 @@ const CORE_TABS = [
   { id: 'documents', label: 'Documents' },
   { id: 'contact', label: 'Contact' },
 ] as const;
+
+function wantsConstructorFromUrl(): boolean {
+  try {
+    const path = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    return path === '/constructor' || params.get('constructor') === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function App() {
   const [profileData, setProfileData] = useState<ProfileData>(() => {
@@ -41,24 +56,38 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [managerOpen, setManagerOpen] = useState(() => {
-    try {
-      return new URLSearchParams(window.location.search).get('manage') === '1';
-    } catch {
-      return false;
+
+  // Single-owner authentication & Constructor studio state
+  const [ownerAuthed, setOwnerAuthed] = useState<boolean>(() => isOwnerAuthenticated());
+  const [loginModalOpen, setLoginModalOpen] = useState<boolean>(
+    () => wantsConstructorFromUrl() && !isOwnerAuthenticated()
+  );
+  const [constructorOpen, setConstructorOpen] = useState<boolean>(
+    () => wantsConstructorFromUrl() && isOwnerAuthenticated()
+  );
+
+  const openConstructorFlow = () => {
+    if (ownerAuthed) {
+      setConstructorOpen(true);
+    } else {
+      setLoginModalOpen(true);
     }
-  });
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
         e.preventDefault();
-        setManagerOpen((prev) => !prev);
+        if (ownerAuthed) {
+          setConstructorOpen((prev) => !prev);
+        } else {
+          setLoginModalOpen(true);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [ownerAuthed]);
 
   useEffect(() => {
     try {
@@ -68,9 +97,17 @@ export function App() {
     }
   }, [profileData]);
 
+  // Only show published custom tabs to visitors; authenticated owner can also preview drafts
+  const visibleCustomTabs = profileData.customTabs.filter(
+    (t) => t.visible !== false || ownerAuthed
+  );
+
   const allNavTabs = [
     ...CORE_TABS,
-    ...profileData.customTabs.map((t) => ({ id: t.id, label: t.label })),
+    ...visibleCustomTabs.map((t) => ({
+      id: t.id,
+      label: t.visible === false ? `${t.label} (Draft)` : t.label,
+    })),
   ];
 
   const handleNavigate = (tabId: string) => {
@@ -79,7 +116,16 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const activeCustomTab = profileData.customTabs.find((t) => t.id === activeTab);
+  const handleOwnerSignOut = () => {
+    signOutOwner();
+    setOwnerAuthed(false);
+    setConstructorOpen(false);
+    if (window.location.pathname.toLowerCase() === '/constructor') {
+      window.history.replaceState({}, '', '/');
+    }
+  };
+
+  const activeCustomTab = visibleCustomTabs.find((t) => t.id === activeTab);
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-white text-[#0C2333]">
@@ -173,7 +219,11 @@ export function App() {
         {activeTab === 'documents' && <DocumentsPage data={profileData} />}
         {activeTab === 'contact' && <ContactPage data={profileData} />}
         {activeCustomTab && (
-          <CustomTabPage tab={activeCustomTab} onOpenManager={() => setManagerOpen(true)} />
+          <CustomTabPage
+            tab={activeCustomTab}
+            isOwner={ownerAuthed}
+            onOpenConstructor={() => setConstructorOpen(true)}
+          />
         )}
       </main>
 
@@ -190,9 +240,18 @@ export function App() {
             <p className="mt-1 text-xs text-[#425B6B]">
               International Arbitrator ({profileData.name.credential}) · LegalTech, Cybersecurity &amp; IT Law
             </p>
-            <p className="mt-2 text-xs text-[#6B8594]">
-              &copy; {new Date().getFullYear()} Begaim Kaibyldaeva. All rights reserved.
-            </p>
+            <div className="mt-2 flex items-center gap-2 text-xs text-[#6B8594]">
+              <span>&copy; {new Date().getFullYear()} Begaim Kaibyldaeva. All rights reserved.</span>
+              <button
+                type="button"
+                onClick={openConstructorFlow}
+                title="Owner Sign In"
+                aria-label="Owner Sign In"
+                className="rounded p-1 text-[#9AB3C0] transition hover:text-[#124E78]"
+              >
+                <LockSimple size={13} weight="bold" />
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -231,19 +290,61 @@ export function App() {
         <SamarkandTopTrim />
       </footer>
 
-      {/* Extensible Content & Tab Manager */}
-      <ContentManagerModal
-        isOpen={managerOpen}
-        onClose={() => setManagerOpen(false)}
-        data={profileData}
-        onUpdate={setProfileData}
-        onReset={() => {
-          setProfileData(defaultProfileData);
-          if (!CORE_TABS.some((t) => t.id === activeTab)) {
-            setActiveTab('overview');
+      {/* Floating Owner Studio Bar — visible ONLY when the single owner is signed in */}
+      {ownerAuthed && !constructorOpen && (
+        <div className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full border border-[#124E78]/25 bg-[#0A2E4A] px-3 py-2 text-white shadow-xl">
+          <button
+            type="button"
+            onClick={() => setConstructorOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#0E8A91] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#19A7AE]"
+          >
+            <Wrench size={14} weight="bold" />
+            Open Constructor
+          </button>
+          <button
+            type="button"
+            onClick={handleOwnerSignOut}
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-white/80 transition hover:text-white"
+            title="Sign out of owner session"
+          >
+            <SignOut size={14} />
+            Sign Out
+          </button>
+        </div>
+      )}
+
+      {/* Single-Owner Sign-In Gate */}
+      <OwnerLoginModal
+        isOpen={loginModalOpen}
+        onClose={() => {
+          setLoginModalOpen(false);
+          if (window.location.pathname.toLowerCase() === '/constructor') {
+            window.history.replaceState({}, '', '/');
           }
         }}
+        onAuthenticated={() => {
+          setOwnerAuthed(true);
+          setLoginModalOpen(false);
+          setConstructorOpen(true);
+        }}
       />
+
+      {/* Full-Screen Advanced Site Constructor */}
+      {ownerAuthed && constructorOpen && (
+        <SiteConstructor
+          data={profileData}
+          onUpdate={setProfileData}
+          onReset={() => {
+            setProfileData(defaultProfileData);
+            if (!CORE_TABS.some((t) => t.id === activeTab)) {
+              setActiveTab('overview');
+            }
+          }}
+          onClosePreview={() => setConstructorOpen(false)}
+          onSignOut={handleOwnerSignOut}
+          onNavigateToTab={handleNavigate}
+        />
+      )}
     </div>
   );
 }

@@ -6,7 +6,13 @@ Personal portfolio and international arbitration practice website for **Begaim M
 - **Samarkand Architectural Design**: Crisp white canvas with Samarkand lapis blue, turquoise, and emerald green palette, Timurid pointed-arch (`pishtaq`) portrait framing, 8-pointed Majolica star medallions, and subtle girih geometric patterns.
 - **Complete CV & Arbitral Record**: Overview, About, Arbitration & Experience (35 appointments, work history, speaking engagements, moot judging, publications), Documents, and Contact.
 - **Downloadable & Previewable CV**: Attached `Begaim_Kaibyldaeva_CV.pdf` in `public/documents/`.
-- **Extensible Tabs & Content Manager**: Click **Manage Tabs & Content** in the footer to add custom navigation tabs, add new publications or speaking engagements, update social links, or export a JSON backup.
+- **Single-Owner Website Constructor**: Private visual studio locked to a single owner account (`/constructor` or `Cmd/Ctrl + Shift + E`) with a Page & Block Builder (Articles, Card Grids, Timelines, Samarkand Callout Banners, Images), Portrait Uploader, JSON Backup/Import, and optional direct GitHub/Vercel live publishing.
+
+## Single-Owner Constructor Access
+1. Visit `/constructor` (or press `Cmd/Ctrl + Shift + E`, or click the subtle lock icon in the footer).
+2. Sign in with the designated owner credentials:
+   - **Owner Email**: `begaimkaibyldaeva@gmail.com` (override with `VITE_OWNER_EMAIL` in Vercel)
+   - **Passcode**: verified via SHA-256 salted hash (`VITE_OWNER_PASS_HASH` in Vercel; rotate anytime using the built-in hash generator in **Publish & Security**).
 
 ## Replacing Reference Portraits
 Replace the placeholder reference images in `public/images/` with final studio photography:

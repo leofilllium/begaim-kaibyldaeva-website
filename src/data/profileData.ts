@@ -5,11 +5,35 @@ export interface CustomTabItem {
   body: string;
 }
 
+export type BlockType = 'text' | 'cards' | 'timeline' | 'callout' | 'image';
+
+export interface PageBlock {
+  id: string;
+  type: BlockType;
+  title: string;
+  subtitle?: string;
+  body?: string;
+  badge?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  imageUrl?: string;
+  imageCaption?: string;
+  entries?: {
+    id: string;
+    heading: string;
+    meta?: string;
+    description: string;
+    linkUrl?: string;
+  }[];
+}
+
 export interface CustomTab {
   id: string;
   label: string;
   subtitle: string;
+  visible?: boolean;
   items: CustomTabItem[];
+  blocks?: PageBlock[];
 }
 
 export interface AppointmentYear {
@@ -47,6 +71,10 @@ export interface DocumentAttachment {
 }
 
 export interface ProfileData {
+  media?: {
+    heroPortrait: string;
+    aboutPortrait: string;
+  };
   name: {
     first: string;
     middle: string;
@@ -107,6 +135,10 @@ export interface ProfileData {
 }
 
 export const defaultProfileData: ProfileData = {
+  media: {
+    heroPortrait: '/images/portrait-hero.jpg',
+    aboutPortrait: '/images/portrait-about.jpg',
+  },
   name: {
     first: 'Begaim',
     middle: 'Mukhitovna',
