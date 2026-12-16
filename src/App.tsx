@@ -334,12 +334,6 @@ export function App() {
         <SiteConstructor
           data={profileData}
           onUpdate={setProfileData}
-          onReset={() => {
-            setProfileData(defaultProfileData);
-            if (!CORE_TABS.some((t) => t.id === activeTab)) {
-              setActiveTab('overview');
-            }
-          }}
           onClosePreview={() => setConstructorOpen(false)}
           onSignOut={handleOwnerSignOut}
           onNavigateToTab={handleNavigate}

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   UserCircle,
   SquaresFour,
@@ -6,7 +6,6 @@ import {
   Scales,
   FilePdf,
   AddressBook,
-  ShieldCheck,
   SignOut,
   Eye,
   Plus,
@@ -14,12 +13,8 @@ import {
   ArrowUp,
   ArrowDown,
   Copy,
-  DownloadSimple,
   UploadSimple,
-  ArrowCounterClockwise,
   CheckCircle,
-  CloudArrowUp,
-  Key,
   Image as ImageIcon,
   TextAlignLeft,
   Cards,
@@ -28,13 +23,12 @@ import {
   EyeSlash,
 } from '@phosphor-icons/react';
 import type { ProfileData, CustomTab, PageBlock, BlockType } from '../data/profileData';
-import { computeSaltedHash, getOwnerEmail } from '../utils/ownerAuth';
+import { getOwnerEmail } from '../utils/ownerAuth';
 import { SamarkandMajolicaStar } from './SamarkandMotif';
 
 interface SiteConstructorProps {
   data: ProfileData;
   onUpdate: (next: ProfileData) => void;
-  onReset: () => void;
   onClosePreview: () => void;
   onSignOut: () => void;
   onNavigateToTab: (tabId: string) => void;
@@ -46,8 +40,7 @@ type StudioModule =
   | 'pages'
   | 'experience'
   | 'documents'
-  | 'contact'
-  | 'publish';
+  | 'contact';
 
 function moveItem<T>(arr: T[], from: number, to: number): T[] {
   if (to < 0 || to >= arr.length) return arr;
@@ -66,17 +59,21 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export const SiteConstructor: React.FC<SiteConstructorProps> = ({
   data,
   onUpdate,
-  onReset,
   onClosePreview,
   onSignOut,
   onNavigateToTab,
 }) => {
   const [activeModule, setActiveModule] = useState<StudioModule>('pages');
   const [toast, setToast] = useState<string | null>(null);
-  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   // Page builder state
   const [selectedTabId, setSelectedTabId] = useState<string | null>(
@@ -91,13 +88,6 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
   >('publications');
   const [newListItem, setNewListItem] = useState('');
 
-  // Security & Publish state
-  const [newPasscode, setNewPasscode] = useState('');
-  const [generatedHash, setGeneratedHash] = useState<string | null>(null);
-  const [ghToken, setGhToken] = useState('');
-  const [ghRepo, setGhRepo] = useState('leofilllium/begaim-kaibyldaeva-website');
-  const [publishing, setPublishing] = useState(false);
-
   const notify = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3500);
@@ -110,7 +100,6 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
     { id: 'experience', label: 'Arbitration & Lists', icon: <Scales size={18} weight="duotone" /> },
     { id: 'documents', label: 'Documents & PDFs', icon: <FilePdf size={18} weight="duotone" /> },
     { id: 'contact', label: 'Contact & Social', icon: <AddressBook size={18} weight="duotone" /> },
-    { id: 'publish', label: 'Publish & Security', icon: <ShieldCheck size={18} weight="duotone" /> },
   ];
 
   // --- PAGE & BLOCK BUILDER HELPERS ---
@@ -247,81 +236,48 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
     notify(`Updated ${slot === 'heroPortrait' ? 'Hero' : 'About'} portrait.`);
   };
 
-  // --- JSON EXPORT / IMPORT ---
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'begaim-website-backup.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    notify('Exported full website backup JSON.');
-  };
-
-  const handleImportJson = async (file: File) => {
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as ProfileData;
-      if (!parsed.name || !parsed.contact) {
-        notify('Invalid backup file format.');
-        return;
-      }
-      onUpdate(parsed);
-      notify('Imported website backup successfully.');
-    } catch {
-      notify('Could not parse JSON file.');
-    }
-  };
-
-  // --- DIRECT GITHUB PUBLISH (triggers Vercel auto-redeploy) ---
-  const handlePublishToGitHub = async () => {
-    if (!ghToken.trim() || !ghRepo.trim()) {
-      notify('Enter both GitHub repository and Personal Access Token.');
+  // --- DOCUMENT PDF UPLOAD ---
+  const handleDocumentUpload = async (docId: string | 'new', file: File) => {
+    if (file.size > 4.5 * 1024 * 1024) {
+      notify('Please upload a PDF smaller than 4.5 MB so it saves reliably.');
       return;
     }
-    setPublishing(true);
-    try {
-      const apiBase = `https://api.github.com/repos/${ghRepo.trim()}/contents/src/data/profileData.ts`;
-      const headers = {
-        Authorization: `Bearer ${ghToken.trim()}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-      };
+    const dataUrl = await readFileAsDataUrl(file);
+    const cleanTitle = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+    const metaLabel = `PDF Document · ${formatFileSize(file.size)}`;
 
-      const existingRes = await fetch(apiBase, { headers });
-      if (!existingRes.ok) {
-        throw new Error(`GitHub lookup failed (${existingRes.status})`);
-      }
-      const existingJson = (await existingRes.json()) as { sha: string; content: string };
-      const existingSource = decodeURIComponent(escape(atob(existingJson.content.replace(/\n/g, ''))));
-
-      const marker = 'export const defaultProfileData: ProfileData =';
-      const idx = existingSource.indexOf(marker);
-      if (idx === -1) throw new Error('Could not locate defaultProfileData marker in profileData.ts');
-
-      const headerSource = existingSource.slice(0, idx);
-      const nextSource = `${headerSource}${marker} ${JSON.stringify(data, null, 2)};\n`;
-      const encoded = btoa(unescape(encodeURIComponent(nextSource)));
-
-      const putRes = await fetch(apiBase, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify({
-          message: 'Publish content update from Website Constructor',
-          content: encoded,
-          sha: existingJson.sha,
-        }),
+    if (docId === 'new') {
+      onUpdate({
+        ...data,
+        documents: [
+          ...data.documents,
+          {
+            id: `doc-${Date.now()}`,
+            title: cleanTitle,
+            subtitle: 'Uploaded Document',
+            description: 'Uploaded directly via the Website Constructor.',
+            fileUrl: dataUrl,
+            fileName: file.name,
+            meta: metaLabel,
+          },
+        ],
       });
-
-      if (!putRes.ok) {
-        throw new Error(`GitHub commit failed (${putRes.status})`);
-      }
-      notify('Published to GitHub! Vercel will redeploy live in ~30 seconds.');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Publish failed.');
-    } finally {
-      setPublishing(false);
+      notify(`Uploaded "${file.name}".`);
+    } else {
+      onUpdate({
+        ...data,
+        documents: data.documents.map((d) =>
+          d.id === docId
+            ? {
+                ...d,
+                fileUrl: dataUrl,
+                fileName: file.name,
+                meta: metaLabel,
+              }
+            : d
+        ),
+      });
+      notify(`Replaced file with "${file.name}".`);
     }
   };
 
@@ -341,7 +297,7 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
               </span>
             </div>
             <p className="hidden text-[11px] text-[#425B6B] sm:block">
-              Full visual website builder · Changes auto-save locally and can be published live to Vercel
+              Full visual website builder · Changes save automatically
             </p>
           </div>
         </div>
@@ -1316,100 +1272,182 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
             {/* MODULE 5: DOCUMENTS */}
             {activeModule === 'documents' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-3xl font-semibold text-[#0C2333]">
-                    Downloadable Documents &amp; PDFs
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdate({
-                        ...data,
-                        documents: [
-                          ...data.documents,
-                          {
-                            id: `doc-${Date.now()}`,
-                            title: 'New Document',
-                            subtitle: 'Official Credential',
-                            description: 'Document summary.',
-                            fileUrl: '/documents/Begaim_Kaibyldaeva_CV.pdf',
-                            fileName: 'Document.pdf',
-                            meta: 'PDF Document',
-                          },
-                        ],
-                      })
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#124E78] px-3.5 py-2 text-xs font-semibold text-white"
-                  >
-                    <Plus size={15} /> Add Document
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-3xl font-semibold text-[#0C2333]">
+                      Downloadable Documents &amp; PDFs
+                    </h2>
+                    <p className="mt-1 text-sm text-[#425B6B]">
+                      Upload your own PDF documents directly or link to hosted files.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#124E78] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0A2E4A]">
+                      <UploadSimple size={15} weight="bold" />
+                      Upload New PDF
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleDocumentUpload('new', f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdate({
+                          ...data,
+                          documents: [
+                            ...data.documents,
+                            {
+                              id: `doc-${Date.now()}`,
+                              title: 'New Document',
+                              subtitle: 'Official Credential',
+                              description: 'Document summary.',
+                              fileUrl: '',
+                              fileName: 'Document.pdf',
+                              meta: 'PDF Document',
+                            },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#124E78] bg-white px-3.5 py-2 text-xs font-semibold text-[#124E78] transition hover:bg-[#EBF7F8]"
+                    >
+                      <Plus size={15} /> Add Link
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-4">
-                  {data.documents.map((doc) => (
-                    <div
-                      key={doc.id}
-                      className="space-y-3 rounded-xl border border-[#DCE7EC] bg-white p-5"
-                    >
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <input
-                          type="text"
-                          value={doc.title}
-                          onChange={(e) =>
-                            onUpdate({
-                              ...data,
-                              documents: data.documents.map((d) =>
-                                d.id === doc.id ? { ...d, title: e.target.value } : d
-                              ),
-                            })
-                          }
-                          placeholder="Title"
-                          className="rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm font-semibold"
-                        />
-                        <input
-                          type="text"
-                          value={doc.fileUrl}
-                          onChange={(e) =>
-                            onUpdate({
-                              ...data,
-                              documents: data.documents.map((d) =>
-                                d.id === doc.id ? { ...d, fileUrl: e.target.value } : d
-                              ),
-                            })
-                          }
-                          placeholder="PDF URL (/documents/... or https://...)"
-                          className="rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm"
-                        />
+                  {data.documents.map((doc) => {
+                    const isUploadedData = doc.fileUrl.startsWith('data:');
+                    return (
+                      <div
+                        key={doc.id}
+                        className="space-y-3 rounded-xl border border-[#DCE7EC] bg-white p-5 tile-shadow-sm"
+                      >
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-[#0C2333]">
+                              Document Title
+                            </label>
+                            <input
+                              type="text"
+                              value={doc.title}
+                              onChange={(e) =>
+                                onUpdate({
+                                  ...data,
+                                  documents: data.documents.map((d) =>
+                                    d.id === doc.id ? { ...d, title: e.target.value } : d
+                                  ),
+                                })
+                              }
+                              placeholder="Title"
+                              className="w-full rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm font-semibold focus:border-[#0E8A91] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-semibold text-[#0C2333]">
+                              Subtitle / Badge
+                            </label>
+                            <input
+                              type="text"
+                              value={doc.subtitle}
+                              onChange={(e) =>
+                                onUpdate({
+                                  ...data,
+                                  documents: data.documents.map((d) =>
+                                    d.id === doc.id ? { ...d, subtitle: e.target.value } : d
+                                  ),
+                                })
+                              }
+                              placeholder="e.g., Official Credential"
+                              className="w-full rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm focus:border-[#0E8A91] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        {/* File Upload / URL Row */}
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#DCE7EC] bg-[#F7FAFB] p-3">
+                          <FilePdf size={22} weight="duotone" className="shrink-0 text-[#124E78]" />
+                          {isUploadedData ? (
+                            <div className="flex-1 text-xs">
+                              <p className="font-semibold text-[#0C2333]">{doc.fileName}</p>
+                              <p className="text-[#14735D]">Uploaded PDF ready · {doc.meta}</p>
+                            </div>
+                          ) : (
+                            <input
+                              type="text"
+                              value={doc.fileUrl}
+                              onChange={(e) =>
+                                onUpdate({
+                                  ...data,
+                                  documents: data.documents.map((d) =>
+                                    d.id === doc.id ? { ...d, fileUrl: e.target.value } : d
+                                  ),
+                                })
+                              }
+                              placeholder="Paste PDF URL or upload a file →"
+                              className="flex-1 rounded-lg border border-[#B9D2DC] bg-white px-3 py-1.5 text-sm focus:border-[#0E8A91] focus:outline-none"
+                            />
+                          )}
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#124E78] bg-white px-3 py-1.5 text-xs font-semibold text-[#124E78] transition hover:bg-[#EBF7F8]">
+                            <UploadSimple size={14} weight="bold" />
+                            {isUploadedData ? 'Replace PDF' : 'Upload PDF'}
+                            <input
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) handleDocumentUpload(doc.id, f);
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-[#0C2333]">
+                            Description
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={doc.description}
+                            onChange={(e) =>
+                              onUpdate({
+                                ...data,
+                                documents: data.documents.map((d) =>
+                                  d.id === doc.id ? { ...d, description: e.target.value } : d
+                                ),
+                              })
+                            }
+                            className="w-full rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm focus:border-[#0E8A91] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-xs text-[#425B6B]">{doc.meta}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdate({
+                                ...data,
+                                documents: data.documents.filter((d) => d.id !== doc.id),
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
+                          >
+                            <Trash size={14} /> Remove Document
+                          </button>
+                        </div>
                       </div>
-                      <textarea
-                        rows={2}
-                        value={doc.description}
-                        onChange={(e) =>
-                          onUpdate({
-                            ...data,
-                            documents: data.documents.map((d) =>
-                              d.id === doc.id ? { ...d, description: e.target.value } : d
-                            ),
-                          })
-                        }
-                        className="w-full rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm"
-                      />
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdate({
-                              ...data,
-                              documents: data.documents.filter((d) => d.id !== doc.id),
-                            })
-                          }
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline"
-                        >
-                          <Trash size={14} /> Remove Document
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1505,140 +1543,6 @@ export const SiteConstructor: React.FC<SiteConstructorProps> = ({
               </div>
             )}
 
-            {/* MODULE 7: PUBLISH, BACKUP & OWNER SECURITY */}
-            {activeModule === 'publish' && (
-              <div className="space-y-6">
-                <h2 className="font-display text-3xl font-semibold text-[#0C2333]">
-                  Publish Live, Backup &amp; Owner Security
-                </h2>
-
-                {/* Direct GitHub -> Vercel Live Publish */}
-                <div className="rounded-xl border border-[#DCE7EC] bg-white p-6">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#124E78]">
-                    <CloudArrowUp size={20} weight="duotone" />
-                    Publish Live to GitHub &amp; Vercel
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#425B6B]">
-                    Changes you make in the Constructor save immediately in your browser for previewing. To publish them live for all visitors on Vercel, paste a GitHub Personal Access Token (Contents: Read &amp; Write) and click Publish.
-                  </p>
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={ghRepo}
-                      onChange={(e) => setGhRepo(e.target.value)}
-                      placeholder="owner/repo"
-                      className="rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm"
-                    />
-                    <input
-                      type="password"
-                      value={ghToken}
-                      onChange={(e) => setGhToken(e.target.value)}
-                      placeholder="GitHub Fine-Grained Token (not stored)"
-                      className="rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    disabled={publishing}
-                    onClick={handlePublishToGitHub}
-                    className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#124E78] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0A2E4A] disabled:opacity-60"
-                  >
-                    <CloudArrowUp size={16} weight="bold" />
-                    {publishing ? 'Publishing...' : 'Commit & Redeploy on Vercel'}
-                  </button>
-                </div>
-
-                {/* Backup & Restore */}
-                <div className="rounded-xl border border-[#DCE7EC] bg-white p-6">
-                  <h3 className="text-sm font-semibold text-[#0C2333]">Backup &amp; Restore</h3>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={handleExportJson}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#124E78] bg-white px-4 py-2 text-xs font-semibold text-[#124E78] hover:bg-[#EBF7F8]"
-                    >
-                      <DownloadSimple size={15} /> Export JSON Backup
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => importInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7EC] bg-[#F7FAFB] px-4 py-2 text-xs font-semibold text-[#0C2333] hover:border-[#0E8A91]"
-                    >
-                      <UploadSimple size={15} /> Import JSON Backup
-                    </button>
-                    <input
-                      ref={importInputRef}
-                      type="file"
-                      accept="application/json"
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleImportJson(f);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onReset();
-                        notify('Restored original default website content.');
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
-                    >
-                      <ArrowCounterClockwise size={15} /> Reset to Default
-                    </button>
-                  </div>
-                </div>
-
-                {/* Owner Passcode Hash Generator */}
-                <div className="rounded-xl border border-[#DCE7EC] bg-white p-6">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-[#14735D]">
-                    <Key size={18} weight="duotone" />
-                    Rotate Single-Owner Passcode (Vercel Env Var)
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#425B6B]">
-                    Generate a salted SHA-256 hash for a new passcode and set it as{' '}
-                    <code className="rounded bg-[#F7FAFB] px-1.5 py-0.5 font-mono text-[11px]">
-                      VITE_OWNER_PASS_HASH
-                    </code>{' '}
-                    (and optionally{' '}
-                    <code className="rounded bg-[#F7FAFB] px-1.5 py-0.5 font-mono text-[11px]">
-                      VITE_OWNER_EMAIL
-                    </code>
-                    ) in your Vercel Project Settings → Environment Variables.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <input
-                      type="password"
-                      value={newPasscode}
-                      onChange={(e) => setNewPasscode(e.target.value)}
-                      placeholder="Enter new owner passcode"
-                      className="flex-1 rounded-lg border border-[#B9D2DC] px-3 py-2 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!newPasscode) return;
-                        const h = await computeSaltedHash(newPasscode);
-                        setGeneratedHash(h);
-                      }}
-                      className="rounded-lg bg-[#14735D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0F5B49]"
-                    >
-                      Generate SHA-256 Hash
-                    </button>
-                  </div>
-                  {generatedHash && (
-                    <div className="mt-3 rounded-lg border border-[#DCE7EC] bg-[#F7FAFB] p-3">
-                      <p className="text-[11px] font-semibold text-[#425B6B]">
-                        VITE_OWNER_PASS_HASH:
-                      </p>
-                      <code className="mt-1 block break-all font-mono text-xs text-[#0C2333]">
-                        {generatedHash}
-                      </code>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </main>
       </div>

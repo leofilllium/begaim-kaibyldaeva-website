@@ -11,6 +11,21 @@ interface DocumentsPageProps {
 export const DocumentsPage: React.FC<DocumentsPageProps> = ({ data }) => {
   const [previewDoc, setPreviewDoc] = useState<DocumentAttachment | null>(data.documents[0] ?? null);
 
+  const handleOpenInNewTab = (doc: DocumentAttachment) => {
+    if (doc.fileUrl.startsWith('data:')) {
+      const [header, base64] = doc.fileUrl.split(',');
+      const mime = header.match(/:(.*?);/)?.[1] || 'application/pdf';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: mime });
+      const blobUrl = URL.createObjectURL(blob);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -81,15 +96,14 @@ export const DocumentsPage: React.FC<DocumentsPageProps> = ({ data }) => {
                   Preview Below
                 </button>
 
-                <a
-                  href={doc.fileUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  onClick={() => handleOpenInNewTab(doc)}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#425B6B] transition hover:text-[#124E78]"
                 >
                   Open Tab
                   <ArrowSquareOut size={14} />
-                </a>
+                </button>
               </div>
             </div>
           );
